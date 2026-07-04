@@ -1,6 +1,6 @@
-import { Metadata } from 'next';
 import contentData from '../data/worldcup.json';
 import FaqAccordion from '../components/FaqAccordion';
+import { logAnalyticsEvent } from '../lib/firebase';
 
 interface SearchParams {
   region?: string;
@@ -23,11 +23,16 @@ function AppStoreBadge({ href, size = 'md' }: { href: string; size?: 'md' | 'lg'
   const iconSize = size === 'lg' ? 'w-7 h-7 sm:w-8 sm:h-8' : 'w-6 h-6 sm:w-7 sm:h-7';
   const titleSize = size === 'lg' ? 'text-base sm:text-lg' : 'text-sm sm:text-base';
 
+  const handleClick = () => {
+    void logAnalyticsEvent('app_store_click', { destination: href });
+  };
+
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={handleClick}
       className={`inline-flex items-center gap-2.5 sm:gap-3 bg-black text-white rounded-xl border border-white/15 shadow-lg shadow-black/30 hover:bg-neutral-900 active:scale-95 transition ${padding}`}
     >
       <AppleLogo className={`${iconSize} shrink-0`} />
@@ -133,7 +138,9 @@ export default async function StaticHubPage({ searchParams }: PageProps) {
             <p className="text-sm font-semibold text-white">Ready for deeper football insights?</p>
             <p className="text-xs text-slate-400">Get the app for live predictions and tactical breakdowns.</p>
           </div>
-          <AppStoreBadge href={appStoreLink} />
+          <div onClick={() => void logAnalyticsEvent('bottom_cta_click', { destination: appStoreLink })}>
+            <AppStoreBadge href={appStoreLink} />
+          </div>
         </div>
       </div>
 
