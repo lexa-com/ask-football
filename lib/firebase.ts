@@ -1,11 +1,3 @@
-import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
-import {
-  getAnalytics,
-  isSupported,
-  logEvent as logFirebaseEvent,
-  type Analytics,
-} from 'firebase/analytics';
-
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || '',
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || '',
@@ -16,9 +8,8 @@ const firebaseConfig = {
   measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || '',
 };
 
-let firebaseApp: FirebaseApp | null = null;
-let analyticsInstance: Analytics | null = null;
-let analyticsPromise: Promise<Analytics | null> | null = null;
+let analyticsInstance: unknown | null = null;
+let analyticsPromise: Promise<unknown | null> | null = null;
 
 function hasFirebaseConfig() {
   return Boolean(
@@ -47,20 +38,26 @@ export async function initializeFirebaseAnalytics() {
     return null;
   }
 
-  analyticsPromise = isSupported()
-    .then((supported) => {
+  analyticsPromise = (async () => {
+    try {
+      const [{ initializeApp, getApps, getApp }, { getAnalytics, isSupported }] = await Promise.all([
+        import('firebase/app'),
+        import('firebase/analytics'),
+      ]);
+
+      const supported = await isSupported();
       if (!supported) {
         return null;
       }
 
-      firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
+      const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
       analyticsInstance = getAnalytics(firebaseApp);
       return analyticsInstance;
-    })
-    .catch((error) => {
+    } catch (error) {
       console.error('Firebase analytics init failed:', error);
       return null;
-    });
+    }
+  })();
 
   return analyticsPromise;
 }
@@ -79,5 +76,10 @@ export async function logAnalyticsEvent(
     return;
   }
 
-  logFirebaseEvent(analytics, eventName, params);
+  try {
+    const { logEvent } = await import('firebase/analytics');
+    logEvent(analytics as never, eventName, params);
+  } catch (error) {
+    console.error('Firebase analytics event failed:', error);
+  }
 }
